@@ -296,7 +296,7 @@ index c47b1ee266d5..173562ef0939 100644
  	if (!folio_mapped(folio) && folio_test_swapcache(folio) &&
  	     folio_trylock(folio)) {
 diff --git a/kernel/fork.c b/kernel/fork.c
-index 3bcaaecf7ebe..68da5c987b8e 100644
+index d617c11c0079..046afb6d081a 100644
 --- a/kernel/fork.c
 +++ b/kernel/fork.c
 @@ -637,7 +637,7 @@ static void check_mm(struct mm_struct *mm)
@@ -454,7 +454,7 @@ index 87b261b87b0b..34648bea5fdd 100644
  {
  	int ret;
 diff --git a/mm/filemap.c b/mm/filemap.c
-index a1b2ca5b933c..74ff12bc6173 100644
+index 3bf31cc9d270..526afe1fbc3d 100644
 --- a/mm/filemap.c
 +++ b/mm/filemap.c
 @@ -4026,7 +4026,7 @@ vm_fault_t filemap_map_pages(struct vm_fault *vmf,
@@ -467,7 +467,7 @@ index a1b2ca5b933c..74ff12bc6173 100644
  	trace_mm_filemap_map_pages(mapping, start_pgoff, end_pgoff);
  out:
 diff --git a/mm/huge_memory.c b/mm/huge_memory.c
-index 75e8641bf9ff..a1d65f23c469 100644
+index d065b26a94df..67816df65725 100644
 --- a/mm/huge_memory.c
 +++ b/mm/huge_memory.c
 @@ -1410,7 +1410,7 @@ static void map_anon_folio_pmd_pf(struct folio *folio, pmd_t *pmd,
@@ -524,8 +524,8 @@ index 75e8641bf9ff..a1d65f23c469 100644
  	}
  
  	if (vma_is_cow_mapping(src_vma) && pud_write(pud)) {
-@@ -2514,9 +2514,9 @@ static void zap_huge_pmd_folio(struct mm_struct *mm, struct vm_area_struct *vma,
- 	const bool is_device_private = pmd_is_device_private_entry(pmdval);
+@@ -2509,9 +2509,9 @@ static void zap_huge_pmd_folio(struct mmu_gather *tlb, struct vm_area_struct *vm
+ 	bool delay_rmap = false;
  
  	if (folio_test_anon(folio)) {
 -		add_mm_counter(mm, MM_ANONPAGES, -HPAGE_PMD_NR);
@@ -535,8 +535,8 @@ index 75e8641bf9ff..a1d65f23c469 100644
 +		add_mm_counter_other(mm, mm_counter_file(folio),
  			       -HPAGE_PMD_NR);
  
- 		if (is_present && pmd_dirty(pmdval))
-@@ -3090,7 +3090,7 @@ int zap_huge_pud(struct mmu_gather *tlb, struct vm_area_struct *vma,
+ 		if (is_present && pmd_dirty(pmdval)) {
+@@ -3106,7 +3106,7 @@ int zap_huge_pud(struct mmu_gather *tlb, struct vm_area_struct *vma,
  		page = pud_page(orig_pud);
  		folio = page_folio(page);
  		folio_remove_rmap_pud(folio, page, vma);
@@ -545,7 +545,7 @@ index 75e8641bf9ff..a1d65f23c469 100644
  
  		spin_unlock(ptl);
  		tlb_remove_page_size(tlb, page, HPAGE_PUD_SIZE);
-@@ -3125,7 +3125,7 @@ static void __split_huge_pud_locked(struct vm_area_struct *vma, pud_t *pud,
+@@ -3141,7 +3141,7 @@ static void __split_huge_pud_locked(struct vm_area_struct *vma, pud_t *pud,
  	if (!folio_test_referenced(folio) && pud_young(old_pud))
  		folio_set_referenced(folio);
  	folio_remove_rmap_pud(folio, page, vma);
@@ -554,7 +554,7 @@ index 75e8641bf9ff..a1d65f23c469 100644
  		-HPAGE_PUD_NR);
  	folio_put(folio);
  }
-@@ -3248,11 +3248,11 @@ static void __split_huge_pmd_locked(struct vm_area_struct *vma, pmd_t *pmd,
+@@ -3264,11 +3264,11 @@ static void __split_huge_pmd_locked(struct vm_area_struct *vma, pmd_t *pmd,
  			if (!folio_test_referenced(folio) && pmd_young(old_pmd))
  				folio_set_referenced(folio);
  			folio_remove_rmap_pmd(folio, page, vma);
@@ -568,7 +568,7 @@ index 75e8641bf9ff..a1d65f23c469 100644
  		return;
  	}
  
-@@ -3690,7 +3690,7 @@ static bool __discard_anon_folio_pmd_locked(struct vm_area_struct *vma,
+@@ -3706,7 +3706,7 @@ static bool __discard_anon_folio_pmd_locked(struct vm_area_struct *vma,
  
  	folio_remove_rmap_pmd(folio, pmd_page(orig_pmd), vma);
  	zap_deposited_table(mm, pmdp);
@@ -577,7 +577,7 @@ index 75e8641bf9ff..a1d65f23c469 100644
  	if (vma->vm_flags & VM_LOCKED)
  		mlock_drain_local();
  	folio_put(folio);
-@@ -5267,7 +5267,7 @@ void remove_migration_pmd(struct page_vma_mapped_walk *pvmw, struct folio *folio
+@@ -5293,7 +5293,7 @@ void remove_migration_pmd(struct page_vma_mapped_walk *pvmw, struct folio *folio
  		if (arch_needs_pgtable_deposit())
  			zap_deposited_table(mm, pvmw->pmd);
  		update_hiwater_rss(mm);
@@ -631,10 +631,10 @@ index d24b129932bf..af3aa86ddcc0 100644
  
  	/* Preserve soft-dirty and uffd protection when replacing the page. */
 diff --git a/mm/madvise.c b/mm/madvise.c
-index 0214efd2a014..f00d2c79c57f 100644
+index ebb4ce7daf6c..b7b7908306be 100644
 --- a/mm/madvise.c
 +++ b/mm/madvise.c
-@@ -793,7 +793,7 @@ static int madvise_free_pte_range(pmd_t *pmd, unsigned long addr,
+@@ -796,7 +796,7 @@ static int madvise_free_pte_range(pmd_t *pmd, unsigned long addr,
  	}
  
  	if (nr_swap)
@@ -644,7 +644,7 @@ index 0214efd2a014..f00d2c79c57f 100644
  		lazy_mmu_mode_disable();
  		pte_unmap_unlock(start_pte, ptl);
 diff --git a/mm/memory.c b/mm/memory.c
-index 7f019afc35ca..85e92bf7e413 100644
+index 05d350efc84b..d9a86375dfdc 100644
 --- a/mm/memory.c
 +++ b/mm/memory.c
 @@ -489,7 +489,7 @@ static inline void add_mm_rss_vec(struct mm_struct *mm, int *rss)
@@ -681,7 +681,7 @@ index 7f019afc35ca..85e92bf7e413 100644
  		}
  		flush_cache_page(vma, vmf->address, pte_pfn(vmf->orig_pte));
  		entry = folio_mk_pte(new_folio, vma->vm_page_prot);
-@@ -5283,8 +5283,8 @@ vm_fault_t do_swap_page(struct vm_fault *vmf)
+@@ -5286,8 +5286,8 @@ vm_fault_t do_swap_page(struct vm_fault *vmf)
  	 */
  	arch_swap_restore(folio_swap(entry, folio), folio);
  
@@ -692,7 +692,7 @@ index 7f019afc35ca..85e92bf7e413 100644
  	pte = mk_pte(page, vma->vm_page_prot);
  	if (pte_swp_soft_dirty(vmf->orig_pte))
  		pte = pte_mksoft_dirty(pte);
-@@ -5540,7 +5540,7 @@ static void map_anon_folio_pte_pf(struct folio *folio, pte_t *pte,
+@@ -5542,7 +5542,7 @@ static void map_anon_folio_pte_pf(struct folio *folio, pte_t *pte,
  	const unsigned int order = folio_order(folio);
  
  	map_anon_folio_pte_nopf(folio, pte, vma, addr, uffd_wp);
@@ -701,7 +701,7 @@ index 7f019afc35ca..85e92bf7e413 100644
  	count_mthp_stat(order, MTHP_STAT_ANON_FAULT_ALLOC);
  }
  
-@@ -5789,7 +5789,7 @@ vm_fault_t do_set_pmd(struct vm_fault *vmf, struct folio *folio, struct page *pa
+@@ -5791,7 +5791,7 @@ vm_fault_t do_set_pmd(struct vm_fault *vmf, struct folio *folio, struct page *pa
  	if (write)
  		entry = maybe_pmd_mkwrite(pmd_mkdirty(entry), vma);
  
@@ -710,7 +710,7 @@ index 7f019afc35ca..85e92bf7e413 100644
  	folio_add_file_rmap_pmd(folio, page, vma);
  
  	/*
-@@ -5999,7 +5999,7 @@ vm_fault_t finish_fault(struct vm_fault *vmf)
+@@ -6007,7 +6007,7 @@ vm_fault_t finish_fault(struct vm_fault *vmf)
  	folio_ref_add(folio, nr_pages - 1);
  	set_pte_range(vmf, folio, page, nr_pages, addr);
  	type = is_cow ? MM_ANONPAGES : mm_counter_file(folio);
@@ -720,7 +720,7 @@ index 7f019afc35ca..85e92bf7e413 100644
  
  unlock:
 diff --git a/mm/migrate.c b/mm/migrate.c
-index 65869b8acec5..2ba0f4aed206 100644
+index 7841968dd1f5..80496e9d8582 100644
 --- a/mm/migrate.c
 +++ b/mm/migrate.c
 @@ -336,7 +336,7 @@ static bool try_to_map_unused_to_zeropage(struct page_vma_mapped_walk *pvmw,
@@ -742,10 +742,10 @@ index 65869b8acec5..2ba0f4aed206 100644
  		}
  
 diff --git a/mm/migrate_device.c b/mm/migrate_device.c
-index 9e19fadfa65c..4adfe32d7d9e 100644
+index b4660eeb975a..383176bcbb5a 100644
 --- a/mm/migrate_device.c
 +++ b/mm/migrate_device.c
-@@ -876,7 +876,7 @@ static int migrate_vma_insert_huge_pmd_page(struct migrate_vma *migrate,
+@@ -893,7 +893,7 @@ static int migrate_vma_insert_huge_pmd_page(struct migrate_vma *migrate,
  	else if (!pmd_none(*pmdp))
  		goto unlock_abort;
  
@@ -754,7 +754,7 @@ index 9e19fadfa65c..4adfe32d7d9e 100644
  	folio_add_new_anon_rmap(folio, vma, addr, RMAP_EXCLUSIVE);
  	if (!folio_is_zone_device(folio))
  		folio_add_lru_vma(folio, vma);
-@@ -1085,7 +1085,7 @@ static void migrate_vma_insert_page(struct migrate_vma *migrate,
+@@ -1102,7 +1102,7 @@ static void migrate_vma_insert_page(struct migrate_vma *migrate,
  	if (userfaultfd_missing(vma))
  		goto unlock_abort;
  
@@ -833,10 +833,10 @@ index 65646ed6fc45..cbb57ebdeed2 100644
  			swp_entry_t entry;
  			pte_t swp_pte;
 diff --git a/mm/swapfile.c b/mm/swapfile.c
-index c2af13eb15b3..c5135e1c85af 100644
+index 226230dda0aa..a17f60da08da 100644
 --- a/mm/swapfile.c
 +++ b/mm/swapfile.c
-@@ -2544,7 +2544,7 @@ static int unuse_pte(struct vm_area_struct *vma, pmd_t *pmd,
+@@ -2600,7 +2600,7 @@ static int unuse_pte(struct vm_area_struct *vma, pmd_t *pmd,
  	if (unlikely(hwpoisoned || !folio_test_uptodate(folio))) {
  		swp_entry_t swp_entry;
  
@@ -845,7 +845,7 @@ index c2af13eb15b3..c5135e1c85af 100644
  		if (hwpoisoned) {
  			swp_entry = make_hwpoison_entry(page);
  		} else {
-@@ -2562,8 +2562,8 @@ static int unuse_pte(struct vm_area_struct *vma, pmd_t *pmd,
+@@ -2618,8 +2618,8 @@ static int unuse_pte(struct vm_area_struct *vma, pmd_t *pmd,
  	 */
  	arch_swap_restore(folio_swap(entry, folio), folio);
  
@@ -857,7 +857,7 @@ index c2af13eb15b3..c5135e1c85af 100644
  	if (folio == swapcache) {
  		rmap_t rmap_flags = RMAP_NONE;
 diff --git a/mm/userfaultfd.c b/mm/userfaultfd.c
-index 15ad69ec2fc0..e0078f72b71d 100644
+index 65f7399e79b6..8d0803068c77 100644
 --- a/mm/userfaultfd.c
 +++ b/mm/userfaultfd.c
 @@ -387,7 +387,7 @@ static int mfill_atomic_install_pte(pmd_t *dst_pmd,
