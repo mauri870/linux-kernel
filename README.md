@@ -50,20 +50,30 @@ Install `dmemcg-booster` and `plasma-foreground-booster-dmemcg` to make use of t
 
 ###  Kernel Boot Args
 
+Add these to `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub`, then run `sudo grub-mkconfig -o /boot/grub/grub.cfg`.
+
+#### General
+
+- `mitigations=off` turns off CPU vulnerability mitigations, trading security for performance.
+- `nowatchdog` turns off the lockup detectors.
+- `zswap.enabled=0` if you swap to zram, so pages are not compressed twice.
+
 #### amdgpu
 
-`amdgpu.ppfeaturemask=0xffffffff amdgpu.ignore_min_pcap=1` to be able to set custom power limit
-
-`amdgpu.dcfeaturemask=0x402` to enable HDMI FRL
+- `amdgpu.ppfeaturemask=0xffffffff` enables OverDrive (clock and voltage controls), which is off by default.
+- `amdgpu.ignore_min_pcap=1` allows a power limit below the card's minimum. The 15% higher maximum needs no boot arg.
+- `amdgpu.dcfeaturemask=0x402` enables HDMI FRL on 7.3 and older. It is on by default since 7.4.
 
 #### nohz
 
-For dual-CCD asymmetric CPUs such as 9950X3D/9900X3D, configure the [kernel boot args](https://wiki.archlinux.org/title/Kernel_parameters) so X3D cores run tickless and offload RCU callbacks and IRQs to CCD1:
+These are optional. They only help if you pin the game or another latency sensitive task to the tickless CPUs, for example with `taskset`, and `nohz_full` adds some cost to every kernel entry and exit, so measure before keeping them.
+
+For dual-CCD asymmetric CPUs such as 9950X3D/9900X3D, the [kernel boot args](https://wiki.archlinux.org/title/Kernel_parameters) below make the X3D cores run tickless and move IRQs to CCD1. `rcu_nocbs` is not needed, `nohz_full` already offloads RCU callbacks from those CPUs.
 
 ```bash
-C=$(nproc); Q=$((C/4)); H=$((C/2)); echo "nohz_full=1-$((Q-1)),${H}-$((H+Q-1)) rcu_nocbs=1-$((Q-1)),${H}-$((H+Q-1)) irqaffinity=${Q}-$((H-1)),$((H+Q))-$((C-1))"
+C=$(nproc); Q=$((C/4)); H=$((C/2)); echo "nohz_full=1-$((Q-1)),${H}-$((H+Q-1)) irqaffinity=${Q}-$((H-1)),$((H+Q))-$((C-1))"
 # cpu 0 can't be tickless
-nohz_full=1-7,16-23 rcu_nocbs=1-7,16-23 irqaffinity=8-15,24-31
+nohz_full=1-7,16-23 irqaffinity=8-15,24-31
 ```
 
 For a 9950X3D2 I advise to set CCD1 cores as nohz_full and move system tasks to CCD0. Since cpu0 is the BSP it cannot be made tickless, so you might as well isolate CCD1 for gaming instead.
